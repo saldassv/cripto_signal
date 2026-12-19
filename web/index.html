@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CriptoSeñal</title>
+<meta name="claude:search" content="CriptoSeñal proyecto EstudIA BNB BTC ETH señal de volatilidad agente">
+<meta name="description" content="CriptoSeñal: proyecto educativo que estima si los próximos 5 días de BNB, BTC o ETH vendrán movidos o tranquilos.">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <div class="barra">
+    <a class="marca" href="#senal"><i data-icon="pulso"></i>CriptoSeñal</a>
+    <nav>
+      <a href="#senal" data-vista="senal"><i data-icon="radar"></i><span>Señal</span></a>
+      <a href="#agente" data-vista="agente"><i data-icon="chat"></i><span>Agente</span></a>
+      <a href="#modelo" data-vista="modelo"><i data-icon="barras"></i><span>Modelo</span></a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="controles">
+    <div class="monedas" role="group" aria-label="Moneda"></div>
+    <span class="demo" hidden>Datos de ejemplo</span>
+  </div>
+
+  <section id="senal" class="vista">
+    <article class="tarjeta hero">
+      <div class="estado"><i id="s-icono" data-icon="calma"></i></div>
+      <div class="hero-texto">
+        <p class="sub" id="s-fecha">…</p>
+        <h1 id="s-clase">…</h1>
+        <div class="barra-prob" aria-hidden="true"><i id="s-relleno"></i><span class="corte"></span></div>
+        <div class="ejes"><span>Tranquilo</span><b id="s-prob">…</b><span>Movido</span></div>
+      </div>
+    </article>
+
+    <article class="tarjeta">
+      <div class="titulo-fila"><h2><i data-icon="tiempo"></i>Últimos 60 días</h2><span class="sub" id="g-lectura">Toca el gráfico para ver cada día</span></div>
+      <div id="grafico" class="grafico"></div>
+      <div class="leyenda">
+        <span><b class="cuadro mov"></b>Movido</span><span><b class="cuadro tra"></b>Tranquilo</span><span><b class="cuadro nd"></b>Aún no se sabe</span>
+      </div>
+    </article>
+
+    <div class="cifras">
+      <div class="tarjeta"><i data-icon="diana"></i><b id="s-acc">…</b><small>acierto</small></div>
+      <div class="tarjeta"><i data-icon="moneda"></i><b id="s-base">…</b><small>adivinar</small></div>
+      <div class="tarjeta"><i data-icon="sube"></i><b id="s-vent">…</b><small>ventaja</small></div>
+    </div>
+
+    <ul class="claves">
+      <li><i data-icon="ola"></i><span><b>Movido:</b> 5 días más agitados que las últimas 4 semanas</span></li>
+      <li><i data-icon="calma"></i><span><b>Tranquilo:</b> 5 días más calmados</span></li>
+      <li><i data-icon="escudo"></i><span>No dice si sube o baja. No es consejo de inversión</span></li>
+    </ul>
+  </section>
+
+  <section id="agente" class="vista" hidden>
+    <article class="tarjeta chat-caja">
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form id="form">
+        <label for="pregunta" class="oculto">Tu pregunta</label>
+        <input id="pregunta" maxlength="500" autocomplete="off" placeholder="Escribe tu pregunta">
+        <button type="submit" class="boton" aria-label="Enviar"><i data-icon="enviar"></i></button>
+      </form>
+    </article>
+    <p class="nota"><i data-icon="escudo"></i> Explica la señal y el modelo. No da consejos de inversión. <button type="button" class="enlace" id="reiniciar">Reiniciar</button></p>
+  </section>
+
+  <section id="modelo" class="vista" hidden>
+    <article class="tarjeta">
+      <h2><i data-icon="diana"></i>Acierto frente a adivinar</h2>
+      <div id="m-barras" class="comparar"></div>
+      <div class="leyenda"><span><b class="cuadro mov"></b>Modelo</span><span><b class="cuadro tra"></b>Decir siempre "tranquilo"</span></div>
+    </article>
+    <div class="pasos">
+      <div class="tarjeta paso"><i data-icon="datos"></i><b>Datos</b><small>Precio y volumen diario, 10 variables</small></div>
+      <div class="tarjeta paso"><i data-icon="cerebro"></i><b>Modelo</b><small id="m-familia">Uno por moneda</small></div>
+      <div class="tarjeta paso"><i data-icon="chat"></i><b>Agente</b><small>Explica la señal en simple</small></div>
+    </div>
+    <ul class="claves">
+      <li><i data-icon="calendario"></i><span>Probado en días recientes que nunca vio</span></li>
+      <li><i data-icon="candado"></i><span>Modelo elegido sin mirar la prueba</span></li>
+      <li><i data-icon="x"></i><span>Predecir si sube o baja no funcionó: 54,5 % frente a 52,7 %</span></li>
+    </ul>
+    <details class="tarjeta">
+      <summary id="m-det-titulo">Aciertos y errores</summary>
+      <div class="matriz" id="m-matriz"></div>
+      <p class="nota">Filas: lo que pasó. Columnas: lo que dijo el modelo.</p>
+    </details>
+  </section>
+</main>
+<footer>Proyecto educativo de EstudIA</footer>
+<script src="config.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
