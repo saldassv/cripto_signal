@@ -40,6 +40,8 @@ const ICONOS = {
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   candado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   x: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  tormenta: '<path d="M7 16a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 7a4 4 0 0 1 1 7.9"/><path d="M13 11l-3 5h4l-3 5"/>',
 };
 const icono = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n] || ""}</svg>`;
 const ponerIconos = (raiz = document) => raiz.querySelectorAll("i[data-icon]").forEach(e => e.innerHTML = icono(e.dataset.icon));
@@ -55,114 +57,138 @@ function elegir(m) {
   moneda = m;
   try { localStorage.setItem("criptosenal-moneda", m); } catch (e) {}
   document.querySelectorAll(".monedas button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
-  pintarSenal(); pintarModelo();
-  if (!historial.length) saludo();
+  pintarHoy(); pintarConfiable(); pintarEstadoChat();
+  if (historial.some(x => x.rol === "usuario")) { burbuja("aviso-moneda", `Ahora hablamos de ${m}`); }
+  else saludo();
+  chips();
 }
 
 // ---------- Vistas ----------
+const VISTAS = ["hoy", "pregunta", "confiable"];
 function mostrar() {
-  const v = ["senal", "agente", "modelo"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "senal";
+  const v = VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "hoy";
   document.querySelectorAll(".vista").forEach(s => s.hidden = s.id !== v);
   document.querySelectorAll("nav a").forEach(a => a.dataset.vista === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
 }
+const texto = s => s.clase === "movido"
+  ? {titulo: "Movido", frase: "Se esperan 5 días más agitados que el último mes.", icono: "tormenta"}
+  : {titulo: "Tranquilo", frase: "Se esperan 5 días más calmados que el último mes.", icono: "sol"};
+const ponerIcono = (el, n) => { el.dataset.icon = n; el.innerHTML = icono(n); };
 
-// ---------- Señal ----------
-function pintarSenal() {
+// ---------- Hoy ----------
+function pintarHoy() {
   const m = moneda;
-  $("s-clase").textContent = "…";
+  $("h-clase").textContent = "…"; $("h-frase").textContent = "";
   obtener("senal", m).then(s => {
     if (m !== moneda) return;
-    const p = s.probabilidad_movido, mov = s.clase === "movido";
-    document.querySelector(".hero").classList.toggle("movido", mov);
-    $("s-icono").dataset.icon = mov ? "ola" : "calma"; ponerIconos($("s-icono").parentNode);
-    $("s-fecha").textContent = `${m} · cierre del ${fecha(s.fecha_cierre)}`;
-    $("s-clase").textContent = mov ? "Movido" : "Tranquilo";
-    $("s-prob").textContent = `${pct(p, 0)} movido`;
-    $("s-relleno").style.width = (p * 100) + "%";
-    grafico(s.historia || []);
+    const t = texto(s), p = s.probabilidad_movido;
+    document.querySelector(".hero").classList.toggle("movido", s.clase === "movido");
+    ponerIcono($("h-icono"), t.icono);
+    $("h-fecha").textContent = `${m} · pronóstico desde el cierre del ${fecha(s.fecha_cierre)}`;
+    $("h-clase").textContent = t.titulo;
+    $("h-frase").textContent = t.frase;
+    $("h-prob").textContent = pct(p, 0);
+    $("h-relleno").style.width = (p * 100) + "%";
   }).catch(() => {
     if (m !== moneda) return;
-    $("s-clase").textContent = "Sin datos";
-    $("s-fecha").textContent = "La API no respondió. La primera visita del día puede tardar un minuto.";
+    $("h-clase").textContent = "Sin datos";
+    $("h-fecha").textContent = "La API no respondió. La primera visita del día puede tardar un minuto.";
   });
-  obtener("modelo", m).then(d => {
-    if (m !== moneda) return;
-    $("s-acc").textContent = pct(d.accuracy_prueba); $("s-base").textContent = pct(d.linea_base_prueba); $("s-vent").textContent = pts(d);
-  }).catch(() => {});
 }
 
-// Gráfico de 60 días: precio arriba, lo que dijo el modelo y lo que pasó abajo.
-function grafico(h) {
-  if (!h.length) { $("grafico").innerHTML = ""; return; }
-  const W = 600, X0 = 58, ancho = (W - X0) / h.length, ALTO = 120, Y0 = 8;
-  const cierres = h.map(d => d.cierre), lo = Math.min(...cierres), hi = Math.max(...cierres);
+// ---------- ¿Es confiable? ----------
+function pintarConfiable() {
+  const m = moneda;
+  Promise.all(MONEDAS.map(x => obtener("modelo", x))).then(lista => {
+    if (m !== moneda) return;
+    const d = lista[MONEDAS.indexOf(m)];
+    const acierta = Math.round(d.accuracy_prueba * 100), base = Math.round(d.linea_base_prueba * 100);
+    $("c-titulo").textContent = `De cada 100 días, ${m} acierta ${acierta}`;
+    $("c-puntos").innerHTML = Array.from({length: 100}, (_, i) => `<i class="${i < acierta ? "si" : ""}"></i>`).join("");
+    $("c-acc").textContent = `Acierta (${acierta})`;
+    $("c-frase").innerHTML = `Si alguien dijera siempre "tranquilo", acertaría <b>${base}</b>. CriptoSeñal le gana por <b>${pts(d).replace("+", "").replace("pts", "puntos")}</b>. Medido en ${d.prueba.filas.toLocaleString("es-CO")} días recientes que el modelo nunca había visto.`;
+    $("c-barras").innerHTML = lista.map((x, i) => `<div class="par ${MONEDAS[i] === m ? "sel" : ""}"><b>${MONEDAS[i]}</b>
+      <div class="fila-barra"><div class="pista"><i style="width:${x.accuracy_prueba * 100}%"></i></div><span>${pct(x.accuracy_prueba)}</span></div>
+      <div class="fila-barra base"><div class="pista"><i style="width:${x.linea_base_prueba * 100}%"></i></div><span>${pct(x.linea_base_prueba)}</span></div></div>`).join("");
+    $("c-familias").textContent = "Un modelo por moneda, elegido solo con validación: " + lista.map((x, i) => `${MONEDAS[i]} ${x.familia}`).join(", ") + ".";
+    const c = d.matriz_confusion;
+    $("c-mat-titulo").textContent = `Aciertos y errores de ${m} en la prueba (filas: lo que pasó; columnas: lo que dijo)`;
+    $("c-matriz").innerHTML = `<div class="h"></div><div class="h">Dijo tranquilo</div><div class="h">Dijo movido</div>
+      <div class="h">Fue tranquilo</div><div class="ok">${c.real_tranquilo_pred_tranquilo}</div><div>${c.real_tranquilo_pred_movido}</div>
+      <div class="h">Fue movido</div><div>${c.real_movido_pred_tranquilo}</div><div class="ok">${c.real_movido_pred_movido}</div>`;
+    obtener("senal", m).then(s => { if (m === moneda) grafico(s.historia || [], d); });
+  }).catch(() => { $("c-titulo").textContent = "La API no respondió."; });
+}
+
+// Gráfico de 60 días: precio arriba; pronóstico, qué pasó y si acertó, abajo.
+function grafico(h, d) {
+  if (!h.length) { $("grafico").innerHTML = ""; $("g-resumen").textContent = ""; return; }
+  const W = 600, X0 = 78, ancho = (W - X0) / h.length, ALTO = 100, Y0 = 8;
+  const cierres = h.map(v => v.cierre), lo = Math.min(...cierres), hi = Math.max(...cierres);
   const x = i => X0 + ancho * (i + .5), y = v => Y0 + ALTO - (v - lo) / (hi - lo || 1) * ALTO;
-  const linea = h.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.cierre).toFixed(1)}`).join("");
+  const linea = h.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v.cierre).toFixed(1)}`).join("");
   const area = `${linea}L${x(h.length - 1).toFixed(1)},${Y0 + ALTO}L${x(0).toFixed(1)},${Y0 + ALTO}Z`;
   const fmt = v => v >= 1000 ? Math.round(v).toLocaleString("es-CO") : v.toLocaleString("es-CO", {maximumFractionDigits: 2});
   const celda = (i, yy, clase) => `<rect class="${clase}" x="${(X0 + ancho * i + 1).toFixed(1)}" y="${yy}" width="${(ancho - 2).toFixed(1)}" height="12" rx="2"/>`;
-  const filaModelo = h.map((d, i) => celda(i, 140, d.probabilidad_movido >= .5 ? "mov" : "tra")).join("");
-  const filaReal = h.map((d, i) => celda(i, 160, d.real === null ? "nd" : d.real === "movido" ? "mov" : "tra")).join("");
+  const dijo = v => v.probabilidad_movido >= .5 ? "movido" : "tranquilo";
+  const filaP = h.map((v, i) => celda(i, 122, dijo(v) === "movido" ? "mov" : "tra")).join("");
+  const filaR = h.map((v, i) => celda(i, 142, v.real === null ? "nd" : v.real === "movido" ? "mov" : "tra")).join("");
+  const filaA = h.map((v, i) => v.real === null ? "" : `<text class="${dijo(v) === v.real ? "ok" : "no"}" x="${x(i).toFixed(1)}" y="171" text-anchor="middle">${dijo(v) === v.real ? "✓" : "·"}</text>`).join("");
   const fechas = [0, Math.floor(h.length / 2), h.length - 1].map(i =>
-    `<text x="${x(i)}" y="190" text-anchor="${i ? (i === h.length - 1 ? "end" : "middle") : "start"}">${fecha(h[i].fecha)}</text>`).join("");
-  $("grafico").innerHTML = `<svg viewBox="0 0 ${W} 196" role="img" aria-label="Precio y señal de los últimos ${h.length} días">
+    `<text x="${x(i)}" y="194" text-anchor="${i ? (i === h.length - 1 ? "end" : "middle") : "start"}">${fecha(h[i].fecha)}</text>`).join("");
+  $("grafico").innerHTML = `<svg viewBox="0 0 ${W} 200" role="img" aria-label="Precio, pronóstico y resultado de los últimos ${h.length} días">
     <path class="area" d="${area}"/><path class="linea" d="${linea}"/>
-    <text x="0" y="${Y0 + 10}">${fmt(hi)}</text><text x="0" y="${Y0 + ALTO}">${fmt(lo)}</text>
-    <text class="etq" x="0" y="150">Modelo</text><text class="etq" x="0" y="170">Pasó</text>
-    ${filaModelo}${filaReal}${fechas}
-    <line class="guia" id="g-guia" x1="0" x2="0" y1="${Y0}" y2="174" visibility="hidden"/>
+    <text class="etq" x="0" y="${Y0 + 50}">Precio</text><text x="0" y="${Y0 + 10}">${fmt(hi)}</text><text x="0" y="${Y0 + ALTO}">${fmt(lo)}</text>
+    <text class="etq" x="0" y="132">Pronóstico</text><text class="etq" x="0" y="152">Qué pasó</text><text class="etq" x="0" y="171">¿Acertó?</text>
+    ${filaP}${filaR}${filaA}${fechas}
+    <line class="guia" id="g-guia" x1="0" x2="0" y1="${Y0}" y2="176" visibility="hidden"/>
     <rect id="g-zona" x="${X0}" y="0" width="${W - X0}" height="180" fill="transparent"/>
   </svg>`;
   const zona = $("g-zona"), guia = $("g-guia"), svg = zona.ownerSVGElement;
   const leer = ev => {
     const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
-    const i = Math.max(0, Math.min(h.length - 1, Math.floor((px - X0) / ancho))), d = h[i];
+    const i = Math.max(0, Math.min(h.length - 1, Math.floor((px - X0) / ancho))), v = h[i];
     guia.setAttribute("x1", x(i)); guia.setAttribute("x2", x(i)); guia.setAttribute("visibility", "visible");
-    $("g-lectura").textContent = `${fecha(d.fecha)} · ${fmt(d.cierre)} USDT · modelo ${pct(d.probabilidad_movido, 0)} movido · ${d.real ? "pasó: " + d.real : "aún no se sabe"}`;
+    $("g-lectura").textContent = `${fecha(v.fecha)} · precio ${fmt(v.cierre)} USDT · dijo ${dijo(v)} (${pct(v.probabilidad_movido, 0)}) · ${v.real ? "pasó: " + v.real : "aún no se sabe"}`;
   };
   zona.addEventListener("pointermove", leer); zona.addEventListener("pointerdown", leer);
+  const k = h.filter(v => v.real), ok = k.filter(v => dijo(v) === v.real).length;
+  $("g-resumen").innerHTML = `En estos días acertó <b>${ok} de ${k.length}</b>. Es una ventana corta: la cifra que vale es la de la prueba completa, <b>${pct(d.accuracy_prueba)}</b> en ${d.prueba.filas.toLocaleString("es-CO")} días.`;
   $("g-lectura").textContent = "Toca el gráfico para ver cada día";
 }
 
-// ---------- Modelo ----------
-function pintarModelo() {
-  Promise.all(MONEDAS.map(m => obtener("modelo", m))).then(lista => {
-    $("m-barras").innerHTML = lista.map((d, i) => `<div class="par ${MONEDAS[i] === moneda ? "sel" : ""}"><b>${MONEDAS[i]}</b>
-      <div class="fila-barra"><div class="pista"><i style="width:${d.accuracy_prueba * 100}%"></i></div><span>${pct(d.accuracy_prueba)}</span></div>
-      <div class="fila-barra base"><div class="pista"><i style="width:${d.linea_base_prueba * 100}%"></i></div><span>${pct(d.linea_base_prueba)}</span></div></div>`).join("");
-    const d = lista[MONEDAS.indexOf(moneda)], c = d.matriz_confusion;
-    $("m-familia").textContent = `${moneda}: ${d.familia}`;
-    $("m-det-titulo").textContent = `Aciertos y errores de ${moneda}`;
-    $("m-matriz").innerHTML = `<div class="h"></div><div class="h">Dijo tranquilo</div><div class="h">Dijo movido</div>
-      <div class="h">Fue tranquilo</div><div class="ok">${c.real_tranquilo_pred_tranquilo}</div><div>${c.real_tranquilo_pred_movido}</div>
-      <div class="h">Fue movido</div><div>${c.real_movido_pred_tranquilo}</div><div class="ok">${c.real_movido_pred_movido}</div>`;
-  }).catch(() => { $("m-barras").textContent = "La API no respondió."; });
+// ---------- Pregúntale ----------
+function pintarEstadoChat() {
+  const m = moneda;
+  obtener("senal", m).then(s => {
+    if (m !== moneda) return;
+    const t = texto(s);
+    $("p-estado").innerHTML = `${icono(t.icono)}<div><b>${m}: ${t.titulo}</b><br><span class="sub">${t.frase}</span></div><span class="sub">${pct(s.probabilidad_movido, 0)} agitado</span>`;
+  }).catch(() => { $("p-estado").textContent = `${m}: sin datos`; });
 }
-
-// ---------- Agente ----------
-const SUGERENCIAS = ["¿Cuál es la señal de hoy?", "¿Qué tan confiable es?", "¿Qué significa movido?", "¿En qué moneda funciona mejor?"];
+const sugerencias = m => [`¿Cómo viene ${m}?`, `¿Qué tan confiable es ${m}?`, "¿Qué significa movido?", "¿Cuál moneda acierta más?"];
 let historial = [];
 const num = x => (x * 100).toFixed(1).replace(".", ",");
 // Respuestas de la vista previa, armadas con los mismos datos de ejemplo.
 const EJEMPLOS = [
-  [/compr|vend|invert|ganar/i, () => "No doy recomendaciones de compra o venta; CriptoSeñal es educativo. Sí te explico qué dice la señal.\n¿Quieres verla?"],
-  [/mejor|compar|monedas/i, () => MONEDAS.map(x => { const d = DEMO_MODELO[x]; return `${x}: ${num(d.accuracy_prueba)} % frente a ${num(d.linea_base_prueba)} %`; }).join("\n") + "\nLa ventaja es mayor en ETH y menor en BTC.\n¿Te explico qué es la línea base?"],
-  [/señal|hoy/i, m => { const s = DEMO_SENAL[m]; return `${m} está ${s.clase}: ${num(s.probabilidad_movido)} % de probabilidad de días movidos, ${s.probabilidad_movido >= 0.5 ? "por encima" : "por debajo"} del corte de 50 %.\n¿Quieres saber qué tan confiable es?`; }],
-  [/confiable|acierta|bueno/i, m => { const d = DEMO_MODELO[m]; return `En ${m} acierta ${num(d.accuracy_prueba)} % de los días de prueba, frente a ${num(d.linea_base_prueba)} % de decir siempre "tranquilo".\n¿Comparamos las tres monedas?`; }],
-  [/significa|movido|tranquilo/i, () => "Movido: los próximos 5 días se moverán más que el promedio de las últimas 4 semanas, suba o baje el precio.\n¿Quieres ver la señal de hoy?"],
-  [/línea base|linea base/i, m => `Es lo que acierta quien no aprendió nada: decir siempre "tranquilo". En ${m} es ${num(DEMO_MODELO[m].linea_base_prueba)} %.\n¿Quieres ver la señal de hoy?`],
-  [/sube|baja|precio/i, () => "Se intentó con BNB y no superó la línea base (54,5 % frente a 52,7 %). Por eso predice si vienen días movidos, no la dirección.\n¿Quieres ver la señal de hoy?"],
+  [/compr|vend|invert|ganar/i, () => "No doy consejos de compra o venta; CriptoSeñal es educativo. Sí te explico qué dice el pronóstico.\n¿Quieres verlo?"],
+  [/cuál moneda|mejor|compar|monedas/i, () => MONEDAS.map(x => { const d = DEMO_MODELO[x]; return `${x}: ${num(d.accuracy_prueba)} % frente a ${num(d.linea_base_prueba)} %`; }).join("\n") + "\nLe va mejor con ETH y peor con BTC.\n¿Te explico qué es la línea base?"],
+  [/señal|hoy|viene/i, m => { const s = DEMO_SENAL[m]; return `${m} viene ${s.clase}: ${num(s.probabilidad_movido)} % de probabilidad de días agitados.\n¿Quieres saber qué tan confiable es?`; }],
+  [/confiable|acierta|bueno/i, m => { const d = DEMO_MODELO[m]; return `En ${m} acierta ${num(d.accuracy_prueba)} % de los días de prueba. Decir siempre "tranquilo" acertaría ${num(d.linea_base_prueba)} %.\n¿Comparamos las tres monedas?`; }],
+  [/significa|movido|tranquilo/i, () => "Movido: los próximos 5 días se moverán más que el promedio del último mes, suba o baje el precio.\n¿Quieres ver el pronóstico de hoy?"],
+  [/línea base|linea base/i, m => `Es lo que acierta quien no sabe nada: decir siempre "tranquilo". En ${m} es ${num(DEMO_MODELO[m].linea_base_prueba)} %.\n¿Quieres ver el pronóstico de hoy?`],
+  [/sube|baja|precio/i, () => "Se intentó con BNB y no superó la línea base (54,5 % frente a 52,7 %). Por eso pronostica si vienen días agitados, no hacia dónde va el precio."],
 ];
 function responderDemo(t) {
   const m = MONEDAS.find(x => new RegExp("\\b" + x + "\\b", "i").test(t)) || moneda;
   const e = EJEMPLOS.find(([r]) => r.test(t));
   if (e) return e[1](m);
-  return /capital|francia|clima|fútbol/i.test(t) ? "Solo te ayudo con CriptoSeñal: la señal de BNB, BTC y ETH y cómo funciona el modelo.\n¿Qué quieres saber?"
+  return /capital|francia|clima|fútbol/i.test(t) ? "Solo te ayudo con CriptoSeñal: el pronóstico de BTC, ETH y BNB y qué tan confiable es.\n¿Qué quieres saber?"
     : "En la vista previa solo respondo las preguntas sugeridas.";
 }
-function burbuja(rol, texto, nota) {
+function burbuja(rol, txt, nota) {
   const d = document.createElement("div");
-  d.className = "msg " + rol; d.textContent = texto;
+  d.className = "msg " + rol; d.textContent = txt;
   if (nota) { const s = document.createElement("div"); s.className = "nota"; s.textContent = nota; d.append(s); }
   $("chat").append(d); $("chat").scrollTop = $("chat").scrollHeight;
   return d;
@@ -170,25 +196,25 @@ function burbuja(rol, texto, nota) {
 function chips() {
   const usadas = historial.filter(x => x.rol === "usuario").map(x => x.contenido);
   $("chips").innerHTML = "";
-  SUGERENCIAS.filter(s => !usadas.includes(s)).forEach(s => {
+  sugerencias(moneda).filter(s => !usadas.includes(s)).forEach(s => {
     const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = s;
     b.onclick = () => enviar(s); $("chips").append(b);
   });
 }
 function saludo() {
   historial = []; $("chat").innerHTML = "";
-  burbuja("agente", `Hola, soy CriptoSeñal. Pregúntame por la señal de ${moneda} o por cómo funciona el modelo.`);
+  burbuja("agente", `Hola, soy CriptoSeñal. Te explico el pronóstico de ${moneda} en palabras simples. ¿Qué quieres saber?`);
   chips();
 }
-async function enviar(texto) {
-  texto = texto.trim(); if (!texto) return;
-  $("pregunta").value = ""; burbuja("usuario", texto);
-  historial.push({rol: "usuario", contenido: texto});
+async function enviar(t) {
+  t = t.trim(); if (!t) return;
+  $("pregunta-txt").value = ""; burbuja("usuario", t);
+  historial.push({rol: "usuario", contenido: t});
   const espera = burbuja("agente", "Pensando…");
   $("form").querySelectorAll("button,input").forEach(e => e.disabled = true);
   try {
     let r;
-    if (DEMO) { await new Promise(ok => setTimeout(ok, 500)); r = responderDemo(texto); }
+    if (DEMO) { await new Promise(ok => setTimeout(ok, 500)); r = responderDemo(t); }
     else {
       let h = historial.slice(-10); while (h.length && h[0].rol !== "usuario") h.shift();
       r = (await pedir("/agente", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({mensajes: h, moneda})})).respuesta;
@@ -210,8 +236,8 @@ addEventListener("DOMContentLoaded", () => {
   const caja = document.querySelector(".monedas");
   caja.innerHTML = MONEDAS.map(m => `<button type="button" data-m="${m}" aria-pressed="${m === moneda}">${m}</button>`).join("");
   caja.onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.m !== moneda) elegir(b.dataset.m); };
-  $("form").onsubmit = e => { e.preventDefault(); enviar($("pregunta").value); };
+  $("form").onsubmit = e => { e.preventDefault(); enviar($("pregunta-txt").value); };
   $("reiniciar").onclick = saludo;
   addEventListener("hashchange", mostrar);
-  mostrar(); pintarSenal(); pintarModelo(); saludo();
+  mostrar(); pintarHoy(); pintarConfiable(); pintarEstadoChat(); saludo();
 });

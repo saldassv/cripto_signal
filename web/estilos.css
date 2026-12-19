@@ -95,3 +95,32 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 footer{color:var(--mut);font-size:13px;padding-block:4px 28px;text-align:center}
 @media (max-width:560px){nav a span{display:none}nav a{padding:10px}.hero{padding:18px;gap:14px}.estado{width:56px;height:56px}.estado svg{width:30px;height:30px}.pasos{grid-template-columns:1fr}.paso{grid-template-columns:auto 1fr;column-gap:12px}.paso svg{grid-row:span 2;margin:0}}
+/* Guía para quien no sabe de cripto */
+.como{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.como div{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;font-weight:500}
+.como svg{color:var(--acc);width:22px;height:22px}
+.frase{margin:8px 0 0;font-size:16px}
+.hero .frase{color:var(--mut)}
+.ejes span{display:flex;gap:4px;align-items:center}
+.ejes svg{width:16px;height:16px}
+.analogia{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.analogia div{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.analogia svg{width:28px;height:28px;color:var(--acc)}
+.analogia p{margin:0;font-size:14px;color:var(--mut)}
+.analogia b{color:var(--ink);font-size:15px}
+.centro{justify-content:center;text-align:center}
+.mini{display:flex;gap:12px;align-items:center;padding:12px 16px}
+.mini svg{width:28px;height:28px;color:var(--acc)}
+.mini b{font-size:18px}
+.mini .sub{margin-left:auto}
+.msg.aviso-moneda{align-self:center;background:none;color:var(--mut);font-size:13px;padding:2px 8px;border:1px solid var(--line);border-radius:12px}
+.puntos{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:16px 0 10px;max-width:520px}
+.puntos i{aspect-ratio:1;border-radius:50%;background:var(--gris)}
+.puntos i.si{background:var(--acc)}
+.pasos-leer{margin:6px 0 14px;padding-left:20px;color:var(--mut);font-size:14px;display:grid;gap:2px}
+.pasos-leer b{color:var(--ink)}
+.marca-ok{color:var(--acc);font-weight:700}
+.grafico .ok{fill:var(--acc);font-size:12px;font-weight:700}
+.grafico .no{fill:var(--mut);font-size:12px}
+.tecnico{margin:0 0 12px;padding-left:20px;font-size:14px;color:var(--mut);display:grid;gap:4px}
+@media (max-width:560px){.como{grid-template-columns:1fr}.como div{padding:10px 12px}.analogia{grid-template-columns:1fr}.puntos{grid-template-columns:repeat(10,1fr);gap:6px}}
