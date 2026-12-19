@@ -270,7 +270,7 @@ def limitar_consulta(request: Request):
 
 # ---------------------------------------------------------------- Endpoints del modelo
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def inicio():
     return {"estado": "API de CriptoSeñal en funcionamiento", "aviso": AVISO}
 
