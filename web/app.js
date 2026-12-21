@@ -1,6 +1,6 @@
 // CriptoSeñal: una sola página con tres vistas (Señal, Agente, Modelo) y selector de moneda.
 const DEMO = !API;
-const MONEDAS = ["BNB", "BTC", "ETH"];
+const MONEDAS = ["BTC", "ETH", "BNB"];
 const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const $ = id => document.getElementById(id);
 const pct = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + " %";
@@ -47,20 +47,31 @@ const icono = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO
 const ponerIconos = (raiz = document) => raiz.querySelectorAll("i[data-icon]").forEach(e => e.innerHTML = icono(e.dataset.icon));
 
 // ---------- Moneda ----------
+let elegidaEnHoy = MONEDAS.includes(new URLSearchParams(location.search).get("moneda"));
 let moneda = (() => {
   const q = new URLSearchParams(location.search).get("moneda");
   if (MONEDAS.includes(q)) return q;
   try { const g = localStorage.getItem("criptosenal-moneda"); if (MONEDAS.includes(g)) return g; } catch (e) {}
-  return "BNB";
+  return "BTC";
 })();
 function elegir(m) {
+  elegidaEnHoy = true;
   moneda = m;
   try { localStorage.setItem("criptosenal-moneda", m); } catch (e) {}
-  document.querySelectorAll(".monedas button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
+  marcarMonedas();
   pintarHoy(); pintarConfiable(); pintarEstadoChat();
   if (historial.some(x => x.rol === "usuario")) { burbuja("aviso-moneda", `Ahora hablamos de ${m}`); }
   else saludo();
   chips();
+}
+
+// En Hoy ninguna moneda aparece marcada hasta que la persona elige una.
+function marcarMonedas() {
+  document.querySelectorAll(".monedas button").forEach(b => {
+    const enHoy = b.closest(".grande");
+    b.setAttribute("aria-pressed", b.dataset.m === moneda && (!enHoy || elegidaEnHoy));
+  });
+  $("h-espera").hidden = elegidaEnHoy; $("h-resultado").hidden = !elegidaEnHoy;
 }
 
 // ---------- Vistas ----------
@@ -74,6 +85,8 @@ const texto = s => s.clase === "movido"
   ? {titulo: "Movido", frase: "Se esperan 5 días más agitados que el último mes.", icono: "tormenta"}
   : {titulo: "Tranquilo", frase: "Se esperan 5 días más calmados que el último mes.", icono: "sol"};
 const ponerIcono = (el, n) => { el.dataset.icon = n; el.innerHTML = icono(n); };
+
+const dolares = v => "$" + v.toLocaleString("es-CO", {maximumFractionDigits: v >= 100 ? 0 : 2}) + " USD";
 
 // ---------- Hoy ----------
 function pintarHoy() {
@@ -89,6 +102,9 @@ function pintarHoy() {
     $("h-frase").textContent = t.frase;
     $("h-prob").textContent = pct(p, 0);
     $("h-relleno").style.width = (p * 100) + "%";
+    const ult = (s.historia || []).slice(-1)[0];
+    $("h-precio").textContent = ult ? dolares(ult.cierre) : "sin dato";
+    obtener("modelo", m).then(d => { if (m === moneda) grafico(s.historia || [], d); }).catch(() => {});
   }).catch(() => {
     if (m !== moneda) return;
     $("h-clase").textContent = "Sin datos";
@@ -102,11 +118,7 @@ function pintarConfiable() {
   Promise.all(MONEDAS.map(x => obtener("modelo", x))).then(lista => {
     if (m !== moneda) return;
     const d = lista[MONEDAS.indexOf(m)];
-    const acierta = Math.round(d.accuracy_prueba * 100), base = Math.round(d.linea_base_prueba * 100);
-    $("c-titulo").textContent = `De cada 100 días, ${m} acierta ${acierta}`;
-    $("c-puntos").innerHTML = Array.from({length: 100}, (_, i) => `<i class="${i < acierta ? "si" : ""}"></i>`).join("");
-    $("c-acc").textContent = `Acierta (${acierta})`;
-    $("c-frase").innerHTML = `Si alguien dijera siempre "tranquilo", acertaría <b>${base}</b>. CriptoSeñal le gana por <b>${pts(d).replace("+", "").replace("pts", "puntos")}</b>. Medido en ${d.prueba.filas.toLocaleString("es-CO")} días recientes que el modelo nunca había visto.`;
+    datosPuntos = d; pintarPuntos();
     $("c-barras").innerHTML = lista.map((x, i) => `<div class="par ${MONEDAS[i] === m ? "sel" : ""}"><b>${MONEDAS[i]}</b>
       <div class="fila-barra"><div class="pista"><i style="width:${x.accuracy_prueba * 100}%"></i></div><span>${pct(x.accuracy_prueba)}</span></div>
       <div class="fila-barra base"><div class="pista"><i style="width:${x.linea_base_prueba * 100}%"></i></div><span>${pct(x.linea_base_prueba)}</span></div></div>`).join("");
@@ -116,8 +128,22 @@ function pintarConfiable() {
     $("c-matriz").innerHTML = `<div class="h"></div><div class="h">Dijo tranquilo</div><div class="h">Dijo movido</div>
       <div class="h">Fue tranquilo</div><div class="ok">${c.real_tranquilo_pred_tranquilo}</div><div>${c.real_tranquilo_pred_movido}</div>
       <div class="h">Fue movido</div><div>${c.real_movido_pred_tranquilo}</div><div class="ok">${c.real_movido_pred_movido}</div>`;
-    obtener("senal", m).then(s => { if (m === moneda) grafico(s.historia || [], d); });
   }).catch(() => { $("c-titulo").textContent = "La API no respondió."; });
+}
+
+// 100 puntos: cuántos días acierta CriptoSeñal frente a adivinar siempre "tranquilo".
+let vistaPuntos = "modelo", datosPuntos = null;
+function pintarPuntos() {
+  const d = datosPuntos; if (!d) return;
+  const acierta = Math.round(d.accuracy_prueba * 100), base = Math.round(d.linea_base_prueba * 100);
+  const n = vistaPuntos === "modelo" ? acierta : base;
+  document.querySelectorAll(".selector-dos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === vistaPuntos));
+  const caja = $("c-puntos");
+  if (caja.children.length !== 100) caja.innerHTML = "<i></i>".repeat(100);
+  caja.classList.toggle("base", vistaPuntos === "base");
+  [...caja.children].forEach((p, i) => p.className = i < n ? "si" : "");
+  $("c-titulo").textContent = vistaPuntos === "modelo" ? `De cada 100 días, CriptoSeñal acierta ${acierta} en ${moneda}` : `Adivinando siempre "tranquilo", acertarías ${base}`;
+  $("c-frase").innerHTML = `CriptoSeñal le gana a adivinar por <b>${pts(d).replace("+", "").replace("pts", "puntos")}</b>. Medido en ${d.prueba.filas.toLocaleString("es-CO")} días recientes que nunca había visto.`;
 }
 
 // Gráfico de 60 días: precio arriba; pronóstico, qué pasó y si acertó, abajo.
@@ -138,7 +164,7 @@ function grafico(h, d) {
     `<text x="${x(i)}" y="194" text-anchor="${i ? (i === h.length - 1 ? "end" : "middle") : "start"}">${fecha(h[i].fecha)}</text>`).join("");
   $("grafico").innerHTML = `<svg viewBox="0 0 ${W} 200" role="img" aria-label="Precio, pronóstico y resultado de los últimos ${h.length} días">
     <path class="area" d="${area}"/><path class="linea" d="${linea}"/>
-    <text class="etq" x="0" y="${Y0 + 50}">Precio</text><text x="0" y="${Y0 + 10}">${fmt(hi)}</text><text x="0" y="${Y0 + ALTO}">${fmt(lo)}</text>
+    <text class="etq" x="0" y="${Y0 + 50}">Precio</text><text x="0" y="${Y0 + 10}">$${fmt(hi)}</text><text x="0" y="${Y0 + ALTO}">$${fmt(lo)}</text>
     <text class="etq" x="0" y="132">Pronóstico</text><text class="etq" x="0" y="152">Qué pasó</text><text class="etq" x="0" y="171">¿Acertó?</text>
     ${filaP}${filaR}${filaA}${fechas}
     <line class="guia" id="g-guia" x1="0" x2="0" y1="${Y0}" y2="176" visibility="hidden"/>
@@ -149,12 +175,13 @@ function grafico(h, d) {
     const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
     const i = Math.max(0, Math.min(h.length - 1, Math.floor((px - X0) / ancho))), v = h[i];
     guia.setAttribute("x1", x(i)); guia.setAttribute("x2", x(i)); guia.setAttribute("visibility", "visible");
-    $("g-lectura").textContent = `${fecha(v.fecha)} · precio ${fmt(v.cierre)} USDT · dijo ${dijo(v)} (${pct(v.probabilidad_movido, 0)}) · ${v.real ? "pasó: " + v.real : "aún no se sabe"}`;
+    const ok = v.real ? (dijo(v) === v.real ? " ✓ Acertó" : " ✗ Falló") : "";
+    $("g-lectura").textContent = `${fecha(v.fecha)} · ${dolares(v.cierre)}: dijo ${dijo(v)}, ${v.real ? "pasó " + v.real + "." : "aún no se sabe."}${ok}`;
   };
   zona.addEventListener("pointermove", leer); zona.addEventListener("pointerdown", leer);
   const k = h.filter(v => v.real), ok = k.filter(v => dijo(v) === v.real).length;
-  $("g-resumen").innerHTML = `En estos días acertó <b>${ok} de ${k.length}</b>. Es una ventana corta: la cifra que vale es la de la prueba completa, <b>${pct(d.accuracy_prueba)}</b> en ${d.prueba.filas.toLocaleString("es-CO")} días.`;
-  $("g-lectura").textContent = "Toca el gráfico para ver cada día";
+  $("g-resumen").innerHTML = `En estos 60 días acertó <b>${ok} de ${k.length}</b>. Es poco tiempo; la cifra que vale es <b>${pct(d.accuracy_prueba)}</b>, medida en ${d.prueba.filas.toLocaleString("es-CO")} días.`;
+  $("g-lectura").textContent = "Toca un día del gráfico";
 }
 
 // ---------- Pregúntale ----------
@@ -163,7 +190,7 @@ function pintarEstadoChat() {
   obtener("senal", m).then(s => {
     if (m !== moneda) return;
     const t = texto(s);
-    $("p-estado").innerHTML = `${icono(t.icono)}<div><b>${m}: ${t.titulo}</b><br><span class="sub">${t.frase}</span></div><span class="sub">${pct(s.probabilidad_movido, 0)} agitado</span>`;
+    $("p-estado").innerHTML = `${icono(t.icono)}<div><b>${m}: ${t.titulo}</b><br><span class="sub">${t.frase}</span></div>`;
   }).catch(() => { $("p-estado").textContent = `${m}: sin datos`; });
 }
 const sugerencias = m => [`¿Cómo viene ${m}?`, `¿Qué tan confiable es ${m}?`, "¿Qué significa movido?", "¿Cuál moneda acierta más?"];
@@ -233,9 +260,17 @@ async function enviar(t) {
 addEventListener("DOMContentLoaded", () => {
   ponerIconos();
   document.querySelector(".demo").hidden = !DEMO;
-  const caja = document.querySelector(".monedas");
-  caja.innerHTML = MONEDAS.map(m => `<button type="button" data-m="${m}" aria-pressed="${m === moneda}">${m}</button>`).join("");
-  caja.onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.m !== moneda) elegir(b.dataset.m); };
+  const NOMBRE = {BTC: "Bitcoin", ETH: "Ethereum", BNB: "BNB"};
+  document.querySelectorAll(".monedas").forEach(caja => {
+    const grande = caja.classList.contains("grande");
+    caja.innerHTML = MONEDAS.map(m => `<button type="button" data-m="${m}" aria-pressed="${m === moneda}">${m}${grande ? `<small>${NOMBRE[m]}</small>` : ""}</button>`).join("");
+    caja.onclick = e => { const b = e.target.closest("button"); if (b && (b.dataset.m !== moneda || !elegidaEnHoy)) elegir(b.dataset.m); };
+  });
+  marcarMonedas();
+  $("h-que").onclick = () => { const abierto = $("h-explica").hidden; $("h-explica").hidden = !abierto; $("h-que").setAttribute("aria-expanded", abierto); $("h-que").textContent = abierto ? "Ocultar" : "¿Qué significa?"; };
+  $("h-ver60").onclick = () => { const abrir = $("h-60").hidden; $("h-60").hidden = !abrir; $("h-ver60").setAttribute("aria-expanded", abrir); $("h-ver60").lastChild.textContent = abrir ? "Ocultar los últimos 60 días" : "Ver cómo le ha ido en los últimos 60 días"; };
+  $("h-ayuda").onclick = () => setTimeout(() => $("pregunta-txt").focus({preventScroll: true}), 50);
+  document.querySelector(".selector-dos").onclick = e => { const b = e.target.closest("button"); if (b) { vistaPuntos = b.dataset.c; pintarPuntos(); } };
   $("form").onsubmit = e => { e.preventDefault(); enviar($("pregunta-txt").value); };
   $("reiniciar").onclick = saludo;
   addEventListener("hashchange", mostrar);

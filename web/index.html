@@ -14,50 +14,90 @@
     <a class="marca" href="#hoy"><i data-icon="pulso"></i>CriptoSeñal</a>
     <nav>
       <a href="#hoy" data-vista="hoy"><i data-icon="sol"></i><span>Hoy</span></a>
-      <a href="#pregunta" data-vista="pregunta"><i data-icon="chat"></i><span>Pregúntale</span></a>
-      <a href="#confiable" data-vista="confiable"><i data-icon="diana"></i><span>¿Es confiable?</span></a>
+      <a href="#pregunta" data-vista="pregunta"><i data-icon="chat"></i><span>Preguntar</span></a>
+      <a href="#confiable" data-vista="confiable"><i data-icon="diana"></i><span>¿Confiable?</span></a>
     </nav>
   </div>
 </header>
 <main>
-  <div class="controles">
-    <div class="monedas" role="group" aria-label="Moneda"></div>
-    <span class="demo" hidden>Datos de ejemplo</span>
-  </div>
+  <span class="demo" hidden>Vista previa con datos de ejemplo</span>
 
   <!-- HOY -->
   <section id="hoy" class="vista">
-    <div class="como">
-      <div><i data-icon="moneda"></i><span>Elige una moneda</span></div>
-      <div><i data-icon="sol"></i><span>Mira el pronóstico de los próximos 5 días</span></div>
-      <div><i data-icon="chat"></i><span>Si tienes dudas, pregúntale al agente</span></div>
-    </div>
-
-    <article class="tarjeta hero">
-      <div class="estado"><i id="h-icono" data-icon="sol"></i></div>
-      <div class="hero-texto">
-        <p class="sub" id="h-fecha">…</p>
-        <h1 id="h-clase">…</h1>
-        <p class="frase" id="h-frase"></p>
+    <article class="tarjeta bienvenida">
+      <div class="insignia"><i data-icon="pulso"></i></div>
+      <h1>Hola, esto es CriptoSeñal</h1>
+      <p>Es como el pronóstico del clima, pero para criptomonedas: en 3 pasos sabrás si los próximos 5 días vienen calmados o agitados, para que decidas con más información.</p>
+      <p class="aviso-chico"><i data-icon="escudo"></i>Es un proyecto educativo, no una recomendación de compra o venta.</p>
+    </article>
+    <article class="tarjeta paso-num">
+      <div class="num">1</div>
+      <div class="paso-cuerpo">
+        <h2><i data-icon="moneda"></i>Elige una moneda</h2>
+        <p class="que-pasa">Al tocar una, verás su pronóstico en el paso 2.</p>
+        <div class="monedas grande" role="group" aria-label="Moneda"></div>
       </div>
     </article>
 
-    <article class="tarjeta">
-      <p class="sub">Probabilidad de que vengan días agitados</p>
-      <div class="barra-prob" aria-hidden="true"><i id="h-relleno"></i><span class="corte"></span></div>
-      <div class="ejes"><span><i data-icon="sol"></i>Calmado</span><b id="h-prob">…</b><span>Agitado<i data-icon="tormenta"></i></span></div>
+    <article class="tarjeta paso-num">
+      <div class="num">2</div>
+      <div class="paso-cuerpo">
+        <h2>Mira el pronóstico de los próximos 5 días</h2>
+        <p class="espera" id="h-espera"><i data-icon="moneda"></i>Primero elige una moneda en el paso 1.</p>
+        <div id="h-resultado" hidden>
+        <p class="que-pasa">Esto es lo que espera el modelo, con datos del último cierre.</p>
+        <div class="hero">
+          <div class="estado"><i id="h-icono" data-icon="sol"></i></div>
+          <div class="hero-texto">
+            <p class="sub" id="h-fecha">…</p>
+            <p class="clase" id="h-clase">…</p>
+            <p class="frase" id="h-frase"></p>
+          </div>
+        </div>
+        <p class="precio"><i data-icon="moneda"></i>Precio al último cierre: <b id="h-precio">…</b></p>
+        <div class="barra-prob" aria-hidden="true"><i id="h-relleno"></i><span class="corte"></span></div>
+        <div class="ejes"><span><i data-icon="sol"></i>Calmado</span><b id="h-prob">…</b><span>Agitado<i data-icon="tormenta"></i></span></div>
+        <button type="button" class="enlace" id="h-que" aria-expanded="false">¿Qué significa?</button>
+        <div class="explica" id="h-explica" hidden>
+          <p><i data-icon="sol"></i><span><b>Tranquilo:</b> los próximos días se moverían menos que el último mes.</span></p>
+          <p><i data-icon="tormenta"></i><span><b>Movido:</b> se moverían más.</span></p>
+          <p><i data-icon="escudo"></i><span>No dice si el precio sube o baja, ni si debes comprar.</span></p>
+        </div>
+        <button type="button" class="boton sec ancho" id="h-ver60" aria-expanded="false"><i data-icon="tiempo"></i>Ver cómo le ha ido en los últimos 60 días</button>
+        <div class="historial" id="h-60" hidden>
+      <ol class="pasos-leer">
+        <li>Cada columna es un día.</li>
+        <li>Compara <b>Pronóstico</b> con <b>Qué pasó</b>.</li>
+        <li>Mismo color = acertó <span class="marca-ok">✓</span>. Toca un día para verlo.</li>
+      </ol>
+      <div id="grafico" class="grafico"></div>
+      <div class="leyenda">
+        <span><b class="cuadro mov"></b>Movido</span><span><b class="cuadro tra"></b>Tranquilo</span><span><b class="cuadro nd"></b>Aún no se sabe</span>
+      </div>
+      <p class="lectura-dia" id="g-lectura">Toca un día del gráfico</p>
+      <p class="frase" id="g-resumen"></p>
+
+        </div>
+        </div>
+      </div>
     </article>
 
-    <div class="analogia">
-      <div><i data-icon="sol"></i><p><b>Tranquilo</b><br>Los próximos 5 días se moverían menos que el último mes</p></div>
-      <div><i data-icon="tormenta"></i><p><b>Movido</b><br>Los próximos 5 días se moverían más que el último mes</p></div>
-    </div>
-    <p class="nota centro"><i data-icon="escudo"></i>Es como el pronóstico del clima: no dice si el precio sube o baja, ni si debes comprar.</p>
+    <article class="tarjeta paso-num">
+      <div class="num">3</div>
+      <div class="paso-cuerpo">
+        <h2>¿Tienes dudas?</h2>
+        <p class="que-pasa">El botón te lleva a un chat donde preguntas con tus palabras y te responde en simple.</p>
+        <a class="boton ancho" href="#pregunta" id="h-ayuda"><i data-icon="chat"></i>Pregúntale al agente</a>
+      </div>
+    </article>
   </section>
 
   <!-- PREGÚNTALE -->
   <section id="pregunta" class="vista" hidden>
+    <p class="intro"><b>Pregúntale a CriptoSeñal.</b> Responde sobre la moneda que elijas, en palabras simples.</p>
+    <div class="monedas" role="group" aria-label="Moneda"></div>
     <article class="tarjeta mini" id="p-estado">…</article>
+    <p class="pista-num"><span class="num chico">1</span>Toca una pregunta o escribe la tuya</p>
     <article class="tarjeta chat-caja">
       <div class="chat" id="chat" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
@@ -67,31 +107,22 @@
         <button type="submit" class="boton" aria-label="Enviar"><i data-icon="enviar"></i></button>
       </form>
     </article>
-    <p class="nota centro"><i data-icon="escudo"></i>Explica el pronóstico. No da consejos de inversión. <button type="button" class="enlace" id="reiniciar">Empezar de nuevo</button></p>
+    <p class="nota centro"><i data-icon="escudo"></i>No da consejos de inversión. <button type="button" class="enlace" id="reiniciar">Empezar de nuevo</button></p>
   </section>
 
   <!-- ¿ES CONFIABLE? -->
   <section id="confiable" class="vista" hidden>
+    <p class="intro"><b>¿Qué tan seguido acierta?</b> Aquí lo ves con días reales que el modelo no conocía.</p>
+    <div class="monedas" role="group" aria-label="Moneda"></div>
     <article class="tarjeta">
       <h2><i data-icon="diana"></i><span id="c-titulo">De cada 100 días, ¿cuántos acierta?</span></h2>
-      <div class="puntos" id="c-puntos" aria-hidden="true"></div>
-      <div class="leyenda"><span><b class="cuadro mov"></b><span id="c-acc">Acierta</span></span><span><b class="cuadro tra"></b>Falla</span></div>
-      <p class="frase" id="c-frase"></p>
-    </article>
-
-    <article class="tarjeta">
-      <div class="titulo-fila"><h2><i data-icon="tiempo"></i>Así le fue en los últimos 60 días</h2></div>
-      <ol class="pasos-leer">
-        <li>Cada columna es un día.</li>
-        <li><b>Pronóstico:</b> lo que dijo ese día. <b>Qué pasó:</b> cómo fueron los 5 días siguientes.</li>
-        <li>Si los dos tienen el mismo color, acertó <span class="marca-ok">✓</span>.</li>
-      </ol>
-      <div id="grafico" class="grafico"></div>
-      <div class="leyenda">
-        <span><b class="cuadro mov"></b>Movido</span><span><b class="cuadro tra"></b>Tranquilo</span><span><b class="cuadro nd"></b>Aún no se sabe</span>
+      <div class="selector-dos" role="group" aria-label="Comparar">
+        <button type="button" data-c="modelo" aria-pressed="true">CriptoSeñal</button>
+        <button type="button" data-c="base" aria-pressed="false">Adivinar siempre "tranquilo"</button>
       </div>
-      <p class="frase" id="g-resumen"></p>
-      <p class="sub" id="g-lectura">Toca el gráfico para ver cada día</p>
+      <p class="que-pasa">Toca cada botón para comparar.</p>
+      <div class="puntos" id="c-puntos" aria-hidden="true"></div>
+      <p class="frase" id="c-frase"></p>
     </article>
 
     <article class="tarjeta">

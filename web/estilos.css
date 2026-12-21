@@ -124,3 +124,60 @@ footer{color:var(--mut);font-size:13px;padding-block:4px 28px;text-align:center}
 .grafico .no{fill:var(--mut);font-size:12px}
 .tecnico{margin:0 0 12px;padding-left:20px;font-size:14px;color:var(--mut);display:grid;gap:4px}
 @media (max-width:560px){.como{grid-template-columns:1fr}.como div{padding:10px 12px}.analogia{grid-template-columns:1fr}.puntos{grid-template-columns:repeat(10,1fr);gap:6px}}
+/* Pasos numerados */
+.paso-num{display:flex;gap:14px;align-items:flex-start;padding:18px}
+.num{width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:18px;display:grid;place-items:center;flex:none}
+.num.chico{width:24px;height:24px;font-size:13px}
+.paso-cuerpo{flex:1;display:grid;gap:12px}
+.paso-cuerpo h2{font-size:18px;margin:6px 0 0}
+.monedas.grande{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+.monedas.grande button{display:grid;gap:0;padding:10px 6px;min-height:60px;font-size:18px}
+.monedas.grande button small{font-weight:500;font-size:12px;color:inherit;opacity:.75}
+.hero{display:flex;gap:14px;align-items:center;padding:0;border:0;background:none}
+.clase{font-size:clamp(32px,8vw,44px);font-weight:700;line-height:1.05;margin:2px 0 0;letter-spacing:-.02em}
+.hero.movido .clase{color:var(--acc)}
+.hero .frase{margin:4px 0 0}
+.explica{display:grid;gap:8px;background:var(--bg);border-radius:12px;padding:12px}
+.explica p{margin:0;display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.explica svg{color:var(--acc);flex:none}
+.boton.ancho{width:100%;display:flex;gap:10px;justify-content:center;align-items:center;text-decoration:none;font-weight:600;font-size:17px;padding:0 20px}
+.pista-num{margin:0;display:flex;gap:10px;align-items:center;color:var(--mut);font-size:14px}
+.selector-dos{display:inline-flex;flex-wrap:wrap;background:var(--bg);border-radius:12px;padding:4px;gap:4px;margin-top:14px}
+.selector-dos button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--mut);padding:8px 14px;min-height:40px;border-radius:9px;cursor:pointer}
+.selector-dos button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.puntos i{transition:background-color .25s}
+.puntos.base i.si{background:var(--mut)}
+.lectura-dia{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;min-height:42px}
+.chip{font-size:15px;padding:10px 14px;min-height:44px}
+/* Contexto antes de actuar */
+.bienvenida{display:flex;gap:14px;align-items:flex-start;background:var(--acc-suave);border-color:transparent}
+.bienvenida svg{width:32px;height:32px;color:var(--acc);flex:none}
+.bienvenida h1{font-size:22px;margin:2px 0 6px;letter-spacing:0;line-height:1.2}
+.bienvenida p{margin:0;font-size:15px}
+.que-pasa{margin:-6px 0 0;color:var(--mut);font-size:14px}
+.espera{margin:0;display:flex;gap:10px;align-items:center;padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);font-size:15px}
+.espera svg{color:var(--acc)}
+#h-resultado{display:grid;gap:12px}
+#h-resultado[hidden]{display:none}
+.intro{margin:0;font-size:15px;color:var(--mut)}
+.intro b{color:var(--ink)}
+.selector-dos+.que-pasa{margin:8px 0 0}
+
+/* Bienvenida, precio e historial */
+.bienvenida{display:grid;gap:8px;justify-items:start}
+.insignia{width:48px;height:48px;border-radius:14px;background:var(--card);display:grid;place-items:center;margin-bottom:6px}
+.insignia svg{width:28px;height:28px;color:var(--acc)}
+.bienvenida h1{margin:0}
+.aviso-chico{display:flex;gap:8px;align-items:center;font-size:13px!important;color:var(--mut)}
+.aviso-chico svg{width:16px;height:16px;color:var(--acc)}
+.paso-cuerpo h2{display:flex;gap:8px;align-items:center}
+.paso-cuerpo h2 svg{color:var(--acc)}
+.precio{margin:0;display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mut)}
+.precio svg{color:var(--acc)}
+.precio b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.boton.sec{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:15px;min-height:48px;cursor:pointer;font-family:inherit}
+.historial{display:grid;gap:4px}
+.historial[hidden]{display:none}
+
+/* Lo oculto siempre queda oculto, aunque otra regla le dé display */
+[hidden]{display:none!important}
