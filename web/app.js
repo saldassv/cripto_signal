@@ -79,6 +79,7 @@ const VISTAS = ["hoy", "pregunta", "confiable"];
 function mostrar() {
   const v = VISTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "hoy";
   document.querySelectorAll(".vista").forEach(s => s.hidden = s.id !== v);
+  window.scrollTo(0, 0);
   document.querySelectorAll("nav a").forEach(a => a.dataset.vista === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
 }
 const texto = s => s.clase === "movido"
@@ -215,7 +216,10 @@ function responderDemo(t) {
 }
 function burbuja(rol, txt, nota) {
   const d = document.createElement("div");
-  d.className = "msg " + rol; d.textContent = txt;
+  d.className = "msg " + rol;
+  // El agente a veces marca negrillas con **: se muestran como negrilla, el resto como texto.
+  if (rol === "agente") d.innerHTML = esc(txt).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "");
+  else d.textContent = txt;
   if (nota) { const s = document.createElement("div"); s.className = "nota"; s.textContent = nota; d.append(s); }
   $("chat").append(d); $("chat").scrollTop = $("chat").scrollHeight;
   return d;
